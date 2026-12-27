@@ -1,0 +1,42 @@
+name: Build ItsMMGYT Minecraft Mod
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract mod project
+        run: |
+          mkdir unpacked
+          unzip -q *.zip -d unpacked
+          PROJECT=$(find unpacked -name build.gradle -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "Could not find build.gradle"
+            exit 1
+          fi
+          cp -a "$(dirname "$PROJECT")"/. .
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ItsMMGYT-Live-Mod-JAR
+          path: build/libs/*.jar
